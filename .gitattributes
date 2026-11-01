@@ -1,0 +1,10 @@
+# Development-only paths. `git archive` leaves these out, so bin/deploy.sh never
+# ships them — and its rsync --delete removes any copies already on the server.
+# Everything else ships, matching what DeployHQ deployed. sass/ and src/ stay:
+# css/theme.min.css loads the Font Awesome webfonts from src/sass/fontawesome5/.
+# Before adding a path, confirm nothing loads it at runtime.
+/bin                        export-ignore
+/.gitattributes             export-ignore
+/.gitignore                 export-ignore
+/.github                    export-ignore
+*.md                        export-ignore
