@@ -28,3 +28,14 @@ foreach ( $msd_includes as $file ) {
 	require_once get_template_directory() . '/inc' . $file;
 
 }
+
+if ( ! function_exists('write_log')) {
+   function write_log ( $log )  {
+      if ( is_array( $log ) || is_object( $log ) ) {
+         error_log( print_r( $log, true ) );
+      } else {
+         error_log( $log );
+      }
+   }
+}
+
