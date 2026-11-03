@@ -10,6 +10,39 @@ function purge_quid_cdn_via_api( $post_id ) {
 
 }
 
+/**
+* Pushes to the schools' custom/v1 endpoints are signed with MSD_SYNC_SECRET, a
+* constant in wp-config.php on all ten MSD apps. The schools reject unsigned
+* requests (msd_verify_district_request() in the msd-schools theme).
+*/
+
+function msd_sync_request_args( $endpoint, $body ) {
+
+	$headers = array(
+		'Content-Type' => 'application/json',
+	);
+
+	if ( defined( 'MSD_SYNC_SECRET' ) && strlen( MSD_SYNC_SECRET ) >= 32 ) {
+
+		$timestamp = (string) time();
+
+		$headers['X-MSD-Timestamp'] = $timestamp;
+
+		$headers['X-MSD-Signature'] = hash_hmac( 'sha256', $timestamp . "\n" . $endpoint . "\n" . $body, MSD_SYNC_SECRET );
+
+	} else {
+
+		error_log( 'MSD sync: MSD_SYNC_SECRET is missing from wp-config.php, the schools will reject this ' . $endpoint . ' push' );
+
+	}
+
+	return array(
+		'body' => $body,
+		'headers' => $headers,
+	);
+
+}
+
 add_action( 'acf/options_page/save', 'sync_calendar_field_from_options', 10, 2 );
 
 function sync_calendar_field_from_options( $post_id, $menu_slug ) {
@@ -46,194 +79,39 @@ function sync_calendar_field_from_options( $post_id, $menu_slug ) {
 	
 	$calendar_next_year_3_label = get_field( 'calendar_next_year_3_label', $post_id );
 	
-	$response = wp_remote_post( 'https://mhs.msd.k12.or.us/wp-json/custom/v1/update-calendar', array(
-	    'body' => json_encode( array(
-	        'calendar_download_current' => $calendar_download_current,
-	        'calendar_download_current_sp' => $calendar_download_current_sp,
-	        'calendar_download_next' => $calendar_download_next,
-	        'calendar_download_next_2' => $calendar_download_next_2,
-	        'calendar_download_next_3' => $calendar_download_next_3,
-	        'calendar_download_next_sp' => $calendar_download_next_sp,
-	        'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
-	        'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
-	        'calendar_download_bell' => $calendar_download_bell,
-	        'calendar_current_year_label' => $calendar_current_year_label,
-	        'calendar_next_year_label' => $calendar_next_year_label,
-	        'calendar_next_year_2_label' => $calendar_next_year_2_label,
-	        'calendar_next_year_3_label' => $calendar_next_year_3_label,	        
-	    ) ),
-	    'headers' => array(
-	        'Content-Type' => 'application/json',
-	    ),
-	) );
-	
-	$response = wp_remote_post( 'https://duniway.msd.k12.or.us/wp-json/custom/v1/update-calendar', array(
-	    'body' => json_encode( array(
-	        'calendar_download_current' => $calendar_download_current,
-	        'calendar_download_current_sp' => $calendar_download_current_sp,
-	        'calendar_download_next' => $calendar_download_next,
-	        'calendar_download_next_2' => $calendar_download_next_2,
-	        'calendar_download_next_3' => $calendar_download_next_3,
-	        'calendar_download_next_sp' => $calendar_download_next_sp,
-	        'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
-	        'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
-	        'calendar_download_bell' => $calendar_download_bell,
-	        'calendar_current_year_label' => $calendar_current_year_label,
-	        'calendar_next_year_label' => $calendar_next_year_label,
-	        'calendar_next_year_2_label' => $calendar_next_year_2_label,
-	        'calendar_next_year_3_label' => $calendar_next_year_3_label,	        
-	    ) ),
-	    'headers' => array(
-	        'Content-Type' => 'application/json',
-	    ),
+	$body = json_encode( array(
+		'calendar_download_current' => $calendar_download_current,
+		'calendar_download_current_sp' => $calendar_download_current_sp,
+		'calendar_download_next' => $calendar_download_next,
+		'calendar_download_next_2' => $calendar_download_next_2,
+		'calendar_download_next_3' => $calendar_download_next_3,
+		'calendar_download_next_sp' => $calendar_download_next_sp,
+		'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
+		'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
+		'calendar_download_bell' => $calendar_download_bell,
+		'calendar_current_year_label' => $calendar_current_year_label,
+		'calendar_next_year_label' => $calendar_next_year_label,
+		'calendar_next_year_2_label' => $calendar_next_year_2_label,
+		'calendar_next_year_3_label' => $calendar_next_year_3_label,
 	) );
 
-	$response = wp_remote_post( 'https://patton.msd.k12.or.us/wp-json/custom/v1/update-calendar', array(
-	    'body' => json_encode( array(
-	        'calendar_download_current' => $calendar_download_current,
-	        'calendar_download_current_sp' => $calendar_download_current_sp,
-	        'calendar_download_next' => $calendar_download_next,
-	        'calendar_download_next_2' => $calendar_download_next_2,
-	        'calendar_download_next_3' => $calendar_download_next_3,
-	        'calendar_download_next_sp' => $calendar_download_next_sp,
-	        'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
-	        'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
-	        'calendar_download_bell' => $calendar_download_bell,
-	        'calendar_current_year_label' => $calendar_current_year_label,
-	        'calendar_next_year_label' => $calendar_next_year_label,
-	        'calendar_next_year_2_label' => $calendar_next_year_2_label,
-	        'calendar_next_year_3_label' => $calendar_next_year_3_label,	        
-	    ) ),
-	    'headers' => array(
-	        'Content-Type' => 'application/json',
-	    ),
-	) );
+	$calendar_sync_urls = array(
+		'https://mhs.msd.k12.or.us/wp-json/custom/v1/update-calendar',
+		'https://duniway.msd.k12.or.us/wp-json/custom/v1/update-calendar',
+		'https://patton.msd.k12.or.us/wp-json/custom/v1/update-calendar',
+		'https://buel.msd.k12.or.us/wp-json/custom/v1/update-calendar',
+		'https://grandhaven.msd.k12.or.us/wp-json/custom/v1/update-calendar',
+		'https://memorial.msd.k12.or.us/wp-json/custom/v1/update-calendar',
+		'https://newby.msd.k12.or.us/wp-json/custom/v1/update-calendar',
+		'https://wascher.msd.k12.or.us/wp-json/custom/v1/update-calendar',
+		'https://willamette.msd.k12.or.us/wp-json/custom/v1/update-calendar',
+	);
 
-	$response = wp_remote_post( 'https://buel.msd.k12.or.us/wp-json/custom/v1/update-calendar', array(
-	    'body' => json_encode( array(
-	        'calendar_download_current' => $calendar_download_current,
-	        'calendar_download_current_sp' => $calendar_download_current_sp,
-	        'calendar_download_next' => $calendar_download_next,
-	        'calendar_download_next_2' => $calendar_download_next_2,
-	        'calendar_download_next_3' => $calendar_download_next_3,
-	        'calendar_download_next_sp' => $calendar_download_next_sp,
-	        'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
-	        'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
-	        'calendar_download_bell' => $calendar_download_bell,
-	        'calendar_current_year_label' => $calendar_current_year_label,
-	        'calendar_next_year_label' => $calendar_next_year_label,
-	        'calendar_next_year_2_label' => $calendar_next_year_2_label,
-	        'calendar_next_year_3_label' => $calendar_next_year_3_label,	        
-	    ) ),
-	    'headers' => array(
-	        'Content-Type' => 'application/json',
-	    ),
-	) );
+	foreach ( $calendar_sync_urls as $calendar_sync_url ) {
 
-	$response = wp_remote_post( 'https://grandhaven.msd.k12.or.us/wp-json/custom/v1/update-calendar', array(
-	    'body' => json_encode( array(
-	        'calendar_download_current' => $calendar_download_current,
-	        'calendar_download_current_sp' => $calendar_download_current_sp,
-	        'calendar_download_next' => $calendar_download_next,
-	        'calendar_download_next_2' => $calendar_download_next_2,
-	        'calendar_download_next_3' => $calendar_download_next_3,
-	        'calendar_download_next_sp' => $calendar_download_next_sp,
-	        'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
-	        'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
-	        'calendar_download_bell' => $calendar_download_bell,
-	        'calendar_current_year_label' => $calendar_current_year_label,
-	        'calendar_next_year_label' => $calendar_next_year_label,
-	        'calendar_next_year_2_label' => $calendar_next_year_2_label,
-	        'calendar_next_year_3_label' => $calendar_next_year_3_label,	        
-	    ) ),
-	    'headers' => array(
-	        'Content-Type' => 'application/json',
-	    ),
-	) );
+		$response = wp_remote_post( $calendar_sync_url, msd_sync_request_args( 'update-calendar', $body ) );
 
-	$response = wp_remote_post( 'https://memorial.msd.k12.or.us/wp-json/custom/v1/update-calendar', array(
-	    'body' => json_encode( array(
-	        'calendar_download_current' => $calendar_download_current,
-	        'calendar_download_current_sp' => $calendar_download_current_sp,
-	        'calendar_download_next' => $calendar_download_next,
-	        'calendar_download_next_2' => $calendar_download_next_2,
-	        'calendar_download_next_3' => $calendar_download_next_3,
-	        'calendar_download_next_sp' => $calendar_download_next_sp,
-	        'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
-	        'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
-	        'calendar_download_bell' => $calendar_download_bell,
-	        'calendar_current_year_label' => $calendar_current_year_label,
-	        'calendar_next_year_label' => $calendar_next_year_label,
-	        'calendar_next_year_2_label' => $calendar_next_year_2_label,
-	        'calendar_next_year_3_label' => $calendar_next_year_3_label,	        
-	    ) ),
-	    'headers' => array(
-	        'Content-Type' => 'application/json',
-	    ),
-	) );
-	
-	$response = wp_remote_post( 'https://newby.msd.k12.or.us/wp-json/custom/v1/update-calendar', array(
-	    'body' => json_encode( array(
-	        'calendar_download_current' => $calendar_download_current,
-	        'calendar_download_current_sp' => $calendar_download_current_sp,
-	        'calendar_download_next' => $calendar_download_next,
-	        'calendar_download_next_2' => $calendar_download_next_2,
-	        'calendar_download_next_3' => $calendar_download_next_3,
-	        'calendar_download_next_sp' => $calendar_download_next_sp,
-	        'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
-	        'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
-	        'calendar_download_bell' => $calendar_download_bell,
-	        'calendar_current_year_label' => $calendar_current_year_label,
-	        'calendar_next_year_label' => $calendar_next_year_label,
-	        'calendar_next_year_2_label' => $calendar_next_year_2_label,
-	        'calendar_next_year_3_label' => $calendar_next_year_3_label,	        
-	    ) ),
-	    'headers' => array(
-	        'Content-Type' => 'application/json',
-	    ),
-	) );
-
-	$response = wp_remote_post( 'https://wascher.msd.k12.or.us/wp-json/custom/v1/update-calendar', array(
-	    'body' => json_encode( array(
-	        'calendar_download_current' => $calendar_download_current,
-	        'calendar_download_current_sp' => $calendar_download_current_sp,
-	        'calendar_download_next' => $calendar_download_next,
-	        'calendar_download_next_2' => $calendar_download_next_2,
-	        'calendar_download_next_3' => $calendar_download_next_3,
-	        'calendar_download_next_sp' => $calendar_download_next_sp,
-	        'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
-	        'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
-	        'calendar_download_bell' => $calendar_download_bell,
-	        'calendar_current_year_label' => $calendar_current_year_label,
-	        'calendar_next_year_label' => $calendar_next_year_label,
-	        'calendar_next_year_2_label' => $calendar_next_year_2_label,
-	        'calendar_next_year_3_label' => $calendar_next_year_3_label,	        
-	    ) ),
-	    'headers' => array(
-	        'Content-Type' => 'application/json',
-	    ),
-	) );
-
-	$response = wp_remote_post( 'https://willamette.msd.k12.or.us/wp-json/custom/v1/update-calendar', array(
-	    'body' => json_encode( array(
-	        'calendar_download_current' => $calendar_download_current,
-	        'calendar_download_current_sp' => $calendar_download_current_sp,
-	        'calendar_download_next' => $calendar_download_next,
-	        'calendar_download_next_2' => $calendar_download_next_2,
-	        'calendar_download_next_3' => $calendar_download_next_3,
-	        'calendar_download_next_sp' => $calendar_download_next_sp,
-	        'calendar_download_next_2_sp' => $calendar_download_next_2_sp,
-	        'calendar_download_next_3_sp' => $calendar_download_next_3_sp,
-	        'calendar_download_bell' => $calendar_download_bell,
-	        'calendar_current_year_label' => $calendar_current_year_label,
-	        'calendar_next_year_label' => $calendar_next_year_label,
-	        'calendar_next_year_2_label' => $calendar_next_year_2_label,
-	        'calendar_next_year_3_label' => $calendar_next_year_3_label,	        
-	    ) ),
-	    'headers' => array(
-	        'Content-Type' => 'application/json',
-	    ),
-	) );
+	}
 	
 }
 
@@ -267,16 +145,13 @@ function sync_slides_field_from_options( $post_id, $menu_slug ) {
 		'https://willamette.msd.k12.or.us/wp-json/custom/v1/update-slides',
 	);
 
-	$request_args = array(
-		'body' => wp_json_encode( array(
-			'slides' => $slides,
-		) ),
-		'headers' => array(
-			'Content-Type' => 'application/json',
-		),
-		'blocking' => false,
-		'timeout' => 1,
-	);
+	$request_args = msd_sync_request_args( 'update-slides', wp_json_encode( array(
+		'slides' => $slides,
+	) ) );
+
+	$request_args['blocking'] = false;
+
+	$request_args['timeout'] = 1;
 
 	foreach ( $slide_sync_urls as $slide_sync_url ) {
 
@@ -435,12 +310,7 @@ function sync_news_on_acf_save( $post_id ) {
         
         $school_news = array_slice( $news, $count_offset, $count_length );
         
-        $response = wp_remote_post( $url, array(
-            'body' => json_encode( array( 'news' => $school_news ) ),
-            'headers' => array(
-                'Content-Type' => 'application/json',
-            ),
-        ) );
+        $response = wp_remote_post( $url, msd_sync_request_args( 'update-news', json_encode( array( 'news' => $school_news ) ) ) );
 
         if ( is_wp_error( $response ) ) {
             
