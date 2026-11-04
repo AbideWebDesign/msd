@@ -253,3 +253,50 @@ function acf_load_gallery_field_choices( $field ) {
     return $field;
     
 }
+
+/**
+ * The newest $count posts in News (category 1) that may show on the home page: hide_on_home is 0, and
+ * remove_from_home is unset, empty or still to come. The home page's news block used to ask for these with a
+ * meta query that joined postmeta five times and took 6-9 s on every uncached render. The same rules checked
+ * here, over the newest posts 30 at a time with their meta already loaded, take a few milliseconds.
+ */
+function msd_home_news_ids( $count ) {
+
+	$now = new DateTime( 'now', new DateTimeZone( 'America/Los_Angeles' ) );
+
+	$now = $now->format( 'Y-m-d H:i:s' );
+
+	$ids = array();
+
+	$page = 1;
+
+	do {
+
+		$batch = new WP_Query( array( 'post_type' => 'post', 'category__in' => '1', 'posts_per_page' => 30, 'paged' => $page, 'no_found_rows' => true ) );
+
+		foreach ( $batch->posts as $post ) {
+
+			if ( '0' !== get_post_meta( $post->ID, 'hide_on_home', true ) ) {
+				continue;
+			}
+
+			$remove = get_post_meta( $post->ID, 'remove_from_home', true );
+
+			// Stored as '' or Y-m-d H:i:s, so a string comparison orders them like the old DATETIME cast.
+			if ( '' === $remove || $remove >= $now ) {
+				$ids[] = $post->ID;
+			}
+
+			if ( count( $ids ) >= $count ) {
+				return $ids;
+			}
+
+		}
+
+		$page++;
+
+	} while ( 30 === count( $batch->posts ) );
+
+	return $ids;
+
+}

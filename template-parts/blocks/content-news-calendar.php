@@ -1,50 +1,14 @@
 <?php 
 
-$tz = new DateTimeZone( 'America/Los_Angeles' );
+$news_ids = msd_home_news_ids( 3 );
 
-$date_now = new DateTime();
+// An empty post__in would mean "no restriction", so ask for a post that can't exist instead.
+if ( empty( $news_ids ) ) {
+	$news_ids = array( 0 );
+}
 
-$date_now->setTimezone( $tz );
-	
-$args = array ( 
-    'post_type' => 'post', 
-    'posts_per_page' => '3', 
-    'category__in' => '1', 
-    'meta_query' => array (
-        'relation' => 'AND',
-        array ( 
-            'key' => 'hide_on_home', 
-            'value' => '0', 
-            'compare' => 'NOT' 
-        ),
-        array( 
-           'relation' => 'OR',
-			array(
-				'relation' => 'AND',
-				array(
-					'key'	=> 'remove_from_home',
-					'compare'	=> 'EXISTS',
-				),
-				array(
-					'key'		=> 'remove_from_home',
-			        'compare'	=> '>=',
-			        'value'		=> $date_now->format( 'Y-m-d H:i:s' ),
-			        'type'		=> 'DATETIME'	
-				)
-			),
-			array(
-				'key'		=> 'remove_from_home',
-		        'compare'	=> 'NOT EXISTS',
-			), 
-			array(
-				'key'		=> 'remove_from_home', // For dates set and then removed
-				'compare'	=> '=',
-				'value'		=> '',
-			)        
-		)
-    ) 
-);  
-	
+$args = array( 'post_type' => 'post', 'post__in' => $news_ids, 'orderby' => 'post__in', 'posts_per_page' => 3, 'ignore_sticky_posts' => true, 'no_found_rows' => true );
+
 ?>
 
 <section id="news" class="py-3">
