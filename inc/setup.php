@@ -668,10 +668,6 @@ add_filter( 'auto_plugin_update_send_email', '__return_false' );
 
 add_filter( 'auto_theme_update_send_email', '__return_false' );
 
-add_filter( 'jpeg_quality', function( $arg ){ return 100; } );
-
-add_filter( 'wp_editor_set_quality', function( $arg ){ return 100; } );
-
 add_filter( 'wp_is_application_passwords_available', '__return_false' );
 
 /**
